@@ -1,0 +1,21 @@
+
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #05070d;
+  --color-panel: #0b1220;
+  --color-border: #16233a;
+  --color-neon: #39ff14;
+  --color-danger: #ff2e4d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: #e6edf3;
+  font-family: system-ui, sans-serif;
+}
