@@ -29,7 +29,6 @@ export interface Routine {
   done: boolean
 }
 
-// পরের ধাপে এই টেবিলগুলোর নির্দিষ্ট ফিল্ড যোগ হবে
 export interface GenericItem {
   id?: number
   [key: string]: unknown
@@ -38,6 +37,37 @@ export interface GenericItem {
 export interface Setting {
   key: string
   value: unknown
+}
+
+export interface YtImport {
+  id?: number
+  fileName: string
+  sheet: string
+  category: string
+  dateFrom: string
+  dateTo: string
+  rowCount: number
+  headers: string[]
+  mapping: Record<string, string> // মূল কলাম -> ফিল্ড
+  unmapped: string[]
+  importedAt: string
+    fileModified?: number
+  added?: number
+  updated?: number
+}
+
+export interface YtRow {
+  id?: number
+  importId: number
+  category: string
+  key: string // ডুপ্লিকেট শনাক্তের চাবি
+  date: string // তারিখভিত্তিক সারি হলে, নইলে ''
+  dateFrom: string
+  dateTo: string
+  dims: Record<string, string>
+  metrics: Record<string, number> // শুধু ফাইলে যা ছিল
+  extra: Record<string, string> // চেনা যায়নি এমন কলাম, মূল নামে
+    srcModified?: number
 }
 
 class AppDB extends Dexie {
@@ -54,6 +84,8 @@ class AppDB extends Dexie {
   documents!: Table<GenericItem, number>
   milestones!: Table<GenericItem, number>
   settings!: Table<Setting, string>
+  ytImports!: Table<YtImport, number>
+  ytRows!: Table<YtRow, number>
 
   constructor() {
     super('HackerDaduBD')
@@ -71,6 +103,10 @@ class AppDB extends Dexie {
       documents: '++id, status, deadline',
       milestones: '++id, area, status',
       settings: 'key',
+    })
+    this.version(2).stores({
+      ytImports: '++id, category, importedAt',
+      ytRows: '++id, importId, category, key, date',
     })
   }
 }
