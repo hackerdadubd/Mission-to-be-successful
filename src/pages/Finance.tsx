@@ -138,7 +138,7 @@ export default function Finance() {
 
   const list = all.filter(inPeriod).sort((a, b) => b.date.localeCompare(a.date))
   const needRate = all.some((t) => t.currency === 'BDT') && rate <= 0
-  const color = { Income: 'text-neon', Expense: 'text-danger', Savings: 'text-sky-400' }
+  const color = { Income: 'text-emerald', Expense: 'text-danger', Savings: 'text-sky-400' }
 
   return (
     <div className="space-y-6">
@@ -208,12 +208,12 @@ export default function Finance() {
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={trend}>
-                <XAxis dataKey="month" stroke="#8b98a9" fontSize={11} />
-                <YAxis stroke="#8b98a9" fontSize={11} />
-                <Tooltip contentStyle={{ background: '#0b1220', border: '1px solid #16233a' }} />
+                <XAxis dataKey="month" stroke="#9BA7AD" fontSize={11} />
+                <YAxis stroke="#9BA7AD" fontSize={11} />
+                <Tooltip contentStyle={{ background: '#232A38', border: '1px solid #424E5E' }} />
                 <Legend />
-                <Bar dataKey="Revenue" fill="#39ff14" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="Expenses" fill="#ff2e4d" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="Revenue" fill="#10B981" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="Expenses" fill="#E11D48" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -226,10 +226,10 @@ export default function Finance() {
             <div className="h-52">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={sources} layout="vertical">
-                  <XAxis type="number" stroke="#8b98a9" fontSize={11} />
-                  <YAxis type="category" dataKey="name" width={110} stroke="#8b98a9" fontSize={10} />
-                  <Tooltip contentStyle={{ background: '#0b1220', border: '1px solid #16233a' }} />
-                  <Bar dataKey="USD" fill="#39ff14" radius={[0, 3, 3, 0]} />
+                  <XAxis type="number" stroke="#9BA7AD" fontSize={11} />
+                  <YAxis type="category" dataKey="name" width={110} stroke="#9BA7AD" fontSize={10} />
+                  <Tooltip contentStyle={{ background: '#232A38', border: '1px solid #424E5E' }} />
+                  <Bar dataKey="USD" fill="#10B981" radius={[0, 3, 3, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

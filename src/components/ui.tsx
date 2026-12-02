@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { differenceInCalendarDays, parseISO } from 'date-fns'
 
-export const tip = { background: '#0b1220', border: '1px solid #16233a' }
+export const tip = { background: '#232A38', border: '1px solid #424E5E' }
 
 export function Card({ title, children }: { title: string; children: ReactNode }) {
   return (

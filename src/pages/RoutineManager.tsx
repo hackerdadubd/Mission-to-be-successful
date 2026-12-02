@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Pencil, Trash2 } from 'lucide-react'
 import { db, type Routine } from '../db/db'
+import RoutineImport from '../components/RoutineImport'
 
 const categories = ['Education', 'Cybersecurity', 'Freelancing', 'YouTube', 'Business', 'Personal']
 const priorities: Routine['priority'][] = ['Low', 'Medium', 'High']
@@ -82,6 +83,8 @@ export default function RoutineManager() {
         </button>
       </div>
 
+      <RoutineImport />
+
       <div className="space-y-3 rounded-lg border border-border bg-panel p-4">
         <h3 className="font-semibold">{editingId !== null ? 'সম্পাদনা' : 'নতুন রুটিন'}</h3>
         <div className="grid gap-3 md:grid-cols-3">
@@ -144,7 +147,7 @@ export default function RoutineManager() {
         {shown.map((r) => (
           <div key={r.id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-panel p-3">
             <label className="flex min-w-0 items-center gap-3 text-sm">
-              <input type="checkbox" checked={r.done} onChange={() => toggle(r)} className="h-4 w-4 accent-[#39ff14]" />
+              <input type="checkbox" checked={r.done} onChange={() => toggle(r)} className="h-4 w-4" />
               <span className={r.done ? 'line-through opacity-50' : ''}>
                 <span className="font-semibold">{r.startTime}–{r.endTime} · {r.name}</span>
                 <span className="block text-xs text-gray-400">

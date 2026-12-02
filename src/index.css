@@ -1,21 +1,78 @@
-
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #05070d;
-  --color-panel: #0b1220;
-  --color-border: #16233a;
-  --color-neon: #39ff14;
-  --color-danger: #ff2e4d;
+  --color-bg: #181D27;
+  --color-panel: #232A38;
+  --color-border: #424E5E;
+  --color-neon: #BD987A;      /* প্রাইমারি অ্যাকসেন্ট (Bronze/Sand) */
+  --color-emerald: #10B981;   /* পজিটিভ: আয়, কমপ্লিট */
+  --color-danger: #E11D48;    /* সতর্কতা, খরচ, বিপজ্জনক */
+  --color-black: #181D27;     /* বাটনের ভেতরের লেখা (text-black) */
+  --color-gray-300: #E2E8F0;
+  --color-gray-400: #9BA7AD;  /* Muted text */
+  --color-gray-500: #8A969C;
 }
 
-* {
-  box-sizing: border-box;
+html {
+  color-scheme: dark;
 }
 
 body {
-  margin: 0;
   background: var(--color-bg);
-  color: #e6edf3;
-  font-family: system-ui, sans-serif;
+  color: #E2E8F0;
+  font-family: system-ui, 'Segoe UI', 'Nirmala UI', 'Noto Sans Bengali', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* পেজ ও সেকশনের শিরোনাম: প্রধান লেখার রঙ */
+h2.text-neon, h3.text-neon, h4.text-neon {
+  color: #E2E8F0;
+}
+
+/* ইনপুট ফিল্ড: Surface রঙ (চেকবক্স ছাড়া) */
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  background-color: #232A38;
+  color: #E2E8F0;
+}
+select option {
+  background-color: #232A38;
+  color: #E2E8F0;
+}
+input[type='checkbox'] {
+  accent-color: #BD987A !important;
+}
+
+/* বাটন হোভার */
+button.bg-neon:hover,
+a.bg-neon:hover {
+  background-color: #A88264;
+}
+button.bg-neon:disabled:hover {
+  background-color: var(--color-neon);
+}
+
+/* সক্রিয় কার্ড (যেমন Plan A): হালকা ব্রোঞ্জ আভা */
+.active-card {
+  background-image: linear-gradient(rgba(189, 152, 122, 0.1), rgba(189, 152, 122, 0.1));
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #424E5E transparent;
+}
+
+@media print {
+  aside, header, .no-print { display: none !important; }
+  html, body, #root, .h-screen, main {
+    height: auto !important;
+    overflow: visible !important;
+  }
+  * {
+    color: #000 !important;
+    background: transparent !important;
+    border-color: #999 !important;
+  }
 }

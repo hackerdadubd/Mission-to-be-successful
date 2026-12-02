@@ -15,8 +15,9 @@ export default defineConfig({
         name: 'Hacker Dadu BD',
         short_name: 'Hacker Dadu',
         description: 'Personal Command Center - Learn. Practice. Earn. Build.',
-        theme_color: '#05070d',
-        background_color: '#05070d',
+        theme_color: '#181D27',
+        background_color: '#181D27',
+        
         display: 'standalone',
         orientation: 'portrait',
         icons: [

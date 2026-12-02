@@ -2,24 +2,8 @@ import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus, Trash2, CheckCircle2 } from 'lucide-react'
 import { db } from '../db/db'
-
-type MarkRow = { section: string; subject: string; marks: number }
-type Plan = {
-  id?: number
-  plan: 'A' | 'B' | 'C' | 'D'
-  name: string
-  condition: string
-  target: string
-  preferred: string
-  status: string
-  notes: string
-  marks: MarkRow[]
-}
-
-const statuses = [
-  'শুরু হয়নি', 'প্রস্তুতি চলছে', 'আবেদন করা হয়েছে',
-  'ফলাফলের অপেক্ষা', 'ভর্তি নিশ্চিত', 'সুযোগ পাইনি',
-]
+import PlanImport from '../components/PlanImport'
+import { statuses, type Plan, type MarkRow } from '../lib/planTypes'
 
 const seed: Plan[] = [
   {
@@ -70,6 +54,13 @@ function PlanCard({
   const [d, setD] = useState<Plan>(plan)
   const [msg, setMsg] = useState('')
 
+  // ডেটাবেসে এই প্ল্যান বদলালে (যেমন ফাইল আমদানি) কার্ড নতুন মান দেখাবে
+  const sig = JSON.stringify(plan)
+  useEffect(() => {
+    setD(plan)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig])
+
   const total = d.marks.reduce((s, r) => s + (Number(r.marks) || 0), 0)
 
   const setRow = (i: number, patch: Partial<MarkRow>) =>
@@ -83,7 +74,7 @@ function PlanCard({
 
   return (
     <div className={`space-y-3 rounded-lg border bg-panel p-4 ${
-      active ? 'border-neon' : 'border-border'}`}>
+      active ? 'border-neon active-card' : 'border-border'}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-xs text-gray-400">Plan {d.plan} · {d.condition}</p>
@@ -190,6 +181,7 @@ export default function EducationPlans() {
           সক্রিয় প্ল্যান আপনি নিজে বেছে নেবেন। ফলাফল জানার পর পরিবর্তন করুন।
         </p>
       </div>
+      <PlanImport />
       {rows === undefined && <p className="text-sm text-gray-400">লোড হচ্ছে...</p>}
       {plans.map((p) => (
         <PlanCard key={p.id} plan={p} active={activeKey === p.plan}

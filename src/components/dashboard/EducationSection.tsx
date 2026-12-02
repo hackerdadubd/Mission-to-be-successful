@@ -42,7 +42,7 @@ export default function EducationSection() {
           const p = saved.find((x) => x.plan === k)
           const on = activeKey === k
           return (
-            <div key={k} className={`rounded-lg border bg-panel p-4 ${on ? 'border-neon' : 'border-border'}`}>
+            <div key={k} className={`rounded-lg border bg-panel p-4 ${on ? 'border-neon active-card' : 'border-border'}`}>
               <p className="text-xs text-gray-400">Plan {k}{on && <span className="text-neon"> · সক্রিয়</span>}</p>
               <p className="font-bold">{name}</p>
               <p className="text-xs text-gray-500">{cond}</p>

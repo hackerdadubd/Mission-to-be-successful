@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import {
+  BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer,
+} from 'recharts'
 import { format, parseISO, startOfWeek } from 'date-fns'
 import { db, type YtRow } from '../../db/db'
 import RangeInput from './RangeInput'
+import PiePanel, { makeSlices, PIE_COLORS } from './PiePanel'
 
-const COLORS = ['#39ff14', '#ff2e4d', '#38bdf8', '#facc15', '#a78bfa', '#fb923c', '#8b98a9']
-const tip = { background: '#0b1220', border: '1px solid #16233a' }
+const tip = { background: '#232A38', border: '1px solid #424E5E' }
 type Grp = 'day' | 'week' | 'month'
 
 const short = (s: string) => (s.length > 26 ? `${s.slice(0, 26)}…` : s)
@@ -33,9 +35,9 @@ function Chart({ rows, cat, dim, metric, title, kind, topN, note, range, grp }: 
 
   const total = new Map<string, number>()
   use.forEach((r) => total.set(r.dims[dim], (total.get(r.dims[dim]) ?? 0) + r.metrics[metric]))
-  const names = [...total.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n)
-  const top = names.slice(0, topN)
-  const hasOther = kind === 'stack' && names.length > topN
+  const sorted = [...total.entries()].sort((a, b) => b[1] - a[1])
+  const top = sorted.slice(0, topN).map(([n]) => n)
+  const hasOther = sorted.length > topN
 
   const acc = new Map<string, Record<string, number>>()
   use.forEach((r) => {
@@ -48,34 +50,38 @@ function Chart({ rows, cat, dim, metric, title, kind, topN, note, range, grp }: 
     acc.set(b, rec)
   })
   const data = [...acc.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, rec]) => ({ k, ...rec }))
-  const series = [...top.map(short), ...(hasOther ? ['Other'] : [])]
+  const series = [...top.map(short), ...(kind === 'stack' && hasOther ? ['Other'] : [])]
+  const pie = makeSlices(sorted, topN, short)
 
   return (
     <div className="rounded-lg border border-border bg-panel p-4">
       <p className="text-sm font-semibold">{title}</p>
-      <p className="mb-2 text-[10px] text-gray-500">{note}</p>
-      <div className="h-64">
-        <ResponsiveContainer width="100%" height="100%">
-          {kind === 'stack' ? (
-            <BarChart data={data}>
-              <XAxis dataKey="k" stroke="#8b98a9" fontSize={10} />
-              <YAxis stroke="#8b98a9" fontSize={11} />
-              <Tooltip contentStyle={tip} />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
-              {series.map((s, i) => <Bar key={s} dataKey={s} stackId="a" fill={COLORS[i % COLORS.length]} />)}
-            </BarChart>
-          ) : (
-            <LineChart data={data}>
-              <XAxis dataKey="k" stroke="#8b98a9" fontSize={10} />
-              <YAxis stroke="#8b98a9" fontSize={11} />
-              <Tooltip contentStyle={tip} />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
-              {series.map((s, i) => (
-                <Line key={s} type="monotone" dataKey={s} stroke={COLORS[i % COLORS.length]} dot={false} strokeWidth={2} />
-              ))}
-            </LineChart>
-          )}
-        </ResponsiveContainer>
+      <p className="mb-3 text-[10px] text-gray-500">{note}</p>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="h-72 min-w-0">
+          <ResponsiveContainer width="100%" height="100%">
+            {kind === 'stack' ? (
+              <BarChart data={data}>
+                <XAxis dataKey="k" stroke="#9BA7AD" fontSize={10} />
+                <YAxis stroke="#9BA7AD" fontSize={11} />
+                <Tooltip contentStyle={tip} />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                {series.map((s, i) => <Bar key={s} dataKey={s} stackId="a" fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
+              </BarChart>
+            ) : (
+              <LineChart data={data}>
+                <XAxis dataKey="k" stroke="#9BA7AD" fontSize={10} />
+                <YAxis stroke="#9BA7AD" fontSize={11} />
+                <Tooltip contentStyle={tip} />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                {series.map((s, i) => (
+                  <Line key={s} type="monotone" dataKey={s} stroke={PIE_COLORS[i % PIE_COLORS.length]} dot={false} strokeWidth={2} />
+                ))}
+              </LineChart>
+            )}
+          </ResponsiveContainer>
+        </div>
+        <PiePanel slices={pie.slices} total={pie.total} label="Engaged views" />
       </div>
     </div>
   )

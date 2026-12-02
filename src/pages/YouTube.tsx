@@ -31,9 +31,9 @@ export default function YouTube() {
       {tab === 'import' && <ImportPanel />}
       {tab === 'analytics' && (
         <div className="space-y-6">
-          <DailyCharts />
           <ExportPanel />
           <SummaryCard />
+          <DailyCharts />
           <AnalyticsView />
         </div>
       )}

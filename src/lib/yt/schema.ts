@@ -87,6 +87,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   video_performance: 'Video performance',
   channel_daily: 'Channel overview (দৈনিক)',
   totals: 'Totals (সামারি)',
+  channel_summary: 'Channel-মোট সামারি (Total সারি)',
   unknown: 'শনাক্ত করা যায়নি',
 }
 for (const k of Object.keys(CATEGORY_LABELS)) {

@@ -225,10 +225,10 @@ export default function Reports() {
             <div className="h-52">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={subjectChart}>
-                  <XAxis dataKey="name" stroke="#8b98a9" fontSize={11} />
-                  <YAxis stroke="#8b98a9" fontSize={11} />
-                  <Tooltip contentStyle={{ background: '#0b1220', border: '1px solid #16233a' }} />
-                  <Bar dataKey="hours" name="ঘণ্টা" fill="#39ff14" radius={[3, 3, 0, 0]} />
+                  <XAxis dataKey="name" stroke="#9BA7AD" fontSize={11} />
+                  <YAxis stroke="#9BA7AD" fontSize={11} />
+                  <Tooltip contentStyle={{ background: '#232A38', border: '1px solid #424E5E' }} />
+                  <Bar dataKey="hours" name="ঘণ্টা" fill="#BD987A" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -244,10 +244,10 @@ export default function Reports() {
             <div className="h-52">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={trend}>
-                  <XAxis dataKey="key" stroke="#8b98a9" fontSize={10} />
-                  <YAxis stroke="#8b98a9" fontSize={11} />
-                  <Tooltip contentStyle={{ background: '#0b1220', border: '1px solid #16233a' }} />
-                  <Bar dataKey="hours" name="ঘণ্টা" fill="#39ff14" radius={[3, 3, 0, 0]} />
+                  <XAxis dataKey="key" stroke="#9BA7AD" fontSize={10} />
+                  <YAxis stroke="#9BA7AD" fontSize={11} />
+                  <Tooltip contentStyle={{ background: '#232A38', border: '1px solid #424E5E' }} />
+                  <Bar dataKey="hours" name="ঘণ্টা" fill="#BD987A" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

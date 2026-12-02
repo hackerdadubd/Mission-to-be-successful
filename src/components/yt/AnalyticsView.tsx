@@ -5,11 +5,13 @@ import { format, parseISO, startOfWeek } from 'date-fns'
 import { db, type YtRow } from '../../db/db'
 import { CATEGORY_LABELS, FIELDS } from '../../lib/yt/schema'
 import RangeInput from './RangeInput'
+import PiePanel, { makeSlices } from './PiePanel'
 
-const tip = { background: '#0b1220', border: '1px solid #16233a' }
-const NA = <span className="text-xs text-gray-500">Not available</span>
+const tip = { background: '#232A38', border: '1px solid #424E5E' }
+const NA = <span className="text-xs text-gray-500">Not available (এই দৈনিক ফাইলে নেই, উপরের মোট সামারি দেখুন)</span>
 const ratio = ['ctr', 'rpm', 'cpm', 'avgPctViewed', 'avgViewDuration']
 const n2 = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
+const short = (s: string) => (s.length > 30 ? `${s.slice(0, 30)}…` : s)
 
 const sumOf = (rows: YtRow[], m: string) => {
   const v = rows.map((r) => r.metrics[m]).filter((x): x is number => x !== undefined)
@@ -49,16 +51,22 @@ function Breakdown({ rows, cat, dim, inRange }: {
   use.forEach((r) => { if (r.metrics[m] !== undefined) agg.set(r.dims[dim], (agg.get(r.dims[dim]) ?? 0) + r.metrics[m]) })
   const top = [...agg.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
   const max = top[0]?.[1] || 1
+  const pie = makeSlices([...agg.entries()], 6, short)
   return (
     <div className="rounded-lg border border-border bg-panel p-4">
-      <p className="text-sm font-semibold">{CATEGORY_LABELS[cat]} · {FIELDS[dim].label}</p>
-      <p className="mb-2 text-[10px] text-gray-500">মেট্রিক: {FIELDS[m].label} · পরিসর: {label}</p>
-      {top.map(([k, v]) => (
-        <div key={k} className="py-1 text-xs">
-          <div className="flex justify-between gap-2"><span className="truncate">{k}</span><span className="text-neon">{n2(v)}</span></div>
-          <div className="mt-0.5 h-1.5 rounded bg-border"><div className="h-full rounded bg-neon" style={{ width: `${(v / max) * 100}%` }} /></div>
+      <p className="text-sm font-semibold">{CATEGORY_LABELS[cat] ?? cat} · {FIELDS[dim].label}</p>
+      <p className="mb-3 text-[10px] text-gray-500">মেট্রিক: {FIELDS[m].label} · পরিসর: {label}</p>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          {top.map(([k, v]) => (
+            <div key={k} className="py-1 text-xs">
+              <div className="flex justify-between gap-2"><span className="truncate">{k}</span><span className="text-neon">{n2(v)}</span></div>
+              <div className="mt-0.5 h-1.5 rounded bg-border"><div className="h-full rounded bg-neon" style={{ width: `${(v / max) * 100}%` }} /></div>
+            </div>
+          ))}
         </div>
-      ))}
+        <PiePanel slices={pie.slices} total={pie.total} label={FIELDS[m].label} />
+      </div>
     </div>
   )
 }
@@ -124,6 +132,9 @@ export default function AnalyticsView() {
     watch: sumOf(vr, 'watchHours'), likes: sumOf(vr, 'likes'), subs: sumOf(vr, 'subsGained'),
     impr: sumOf(vr, 'impressions'), ctr: wavg(vr, 'ctr', 'impressions'), rev: sumOf(vr, 'revenue'),
   })).sort((a, b) => (b.views ?? -1) - (a.views ?? -1))
+  const videoPie = makeSlices(
+    videos.filter((v) => v.views !== undefined).map((v) => [v.title, v.views as number] as [string, number]),
+    6, short)
 
   const kpi: [string, ReactNode][] = [
     ['Views', val(sumOf(ch, 'views'))],
@@ -192,15 +203,15 @@ export default function AnalyticsView() {
               <ResponsiveContainer width="100%" height="100%">
                 {grp === 'day' ? (
                   <LineChart data={series}>
-                    <XAxis dataKey="k" stroke="#8b98a9" fontSize={10} /><YAxis stroke="#8b98a9" fontSize={11} />
+                    <XAxis dataKey="k" stroke="#9BA7AD" fontSize={10} /><YAxis stroke="#9BA7AD" fontSize={11} />
                     <Tooltip contentStyle={tip} />
-                    <Line type="monotone" dataKey="v" name={FIELDS[metric].label} stroke="#39ff14" dot={false} strokeWidth={2} />
+                    <Line type="monotone" dataKey="v" name={FIELDS[metric].label} stroke="#BD987A" dot={false} strokeWidth={2} />
                   </LineChart>
                 ) : (
                   <BarChart data={series}>
-                    <XAxis dataKey="k" stroke="#8b98a9" fontSize={10} /><YAxis stroke="#8b98a9" fontSize={11} />
+                    <XAxis dataKey="k" stroke="#9BA7AD" fontSize={10} /><YAxis stroke="#9BA7AD" fontSize={11} />
                     <Tooltip contentStyle={tip} />
-                    <Bar dataKey="v" name={FIELDS[metric].label} fill="#39ff14" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="v" name={FIELDS[metric].label} fill="#BD987A" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 )}
               </ResponsiveContainer>
@@ -219,23 +230,26 @@ export default function AnalyticsView() {
           )}
         </div>
         {videos.length === 0 ? <p className="text-sm text-gray-500">ভিডিও-লেভেল রিপোর্ট ইমপোর্ট করা হয়নি।</p> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="text-gray-400"><tr>
-                {['ভিডিও', 'Views', 'Watch h', 'Likes', 'Subs', 'Impr.', 'CTR %', 'Est. revenue'].map((h) => <th key={h} className="p-2">{h}</th>)}
-              </tr></thead>
-              <tbody>
-                {videos.slice(0, 10).map((v) => (
-                  <tr key={v.title} className="border-t border-border">
-                    <td className="max-w-[16rem] truncate p-2">{v.title}</td>
-                    <td className="p-2">{val(v.views)}</td><td className="p-2">{val(v.watch)}</td>
-                    <td className="p-2">{val(v.likes)}</td><td className="p-2">{val(v.subs)}</td>
-                    <td className="p-2">{val(v.impr)}</td><td className="p-2">{val(v.ctr)}</td>
-                    <td className="p-2">{val(v.rev, '$')}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="min-w-0 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-gray-400"><tr>
+                  {['ভিডিও', 'Views', 'Watch h', 'Likes', 'Subs', 'Impr.', 'CTR %', 'Est. revenue'].map((h) => <th key={h} className="p-2">{h}</th>)}
+                </tr></thead>
+                <tbody>
+                  {videos.slice(0, 10).map((v) => (
+                    <tr key={v.title} className="border-t border-border">
+                      <td className="max-w-[16rem] truncate p-2">{v.title}</td>
+                      <td className="p-2">{val(v.views)}</td><td className="p-2">{val(v.watch)}</td>
+                      <td className="p-2">{val(v.likes)}</td><td className="p-2">{val(v.subs)}</td>
+                      <td className="p-2">{val(v.impr)}</td><td className="p-2">{val(v.ctr)}</td>
+                      <td className="p-2">{val(v.rev, '$')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <PiePanel slices={videoPie.slices} total={videoPie.total} label="Views (ভিডিও অনুযায়ী)" />
           </div>
         )}
         <p className="mt-2 text-[10px] text-gray-500">
@@ -243,7 +257,7 @@ export default function AnalyticsView() {
         </p>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="space-y-3">
         <Breakdown rows={rows} cat="device" dim="device" inRange={inRange} />
         <Breakdown rows={rows} cat="geography" dim="country" inRange={inRange} />
         <Breakdown rows={rows} cat="demographics" dim="age" inRange={inRange} />

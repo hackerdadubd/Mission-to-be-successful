@@ -76,12 +76,12 @@ export default function MoneySection() {
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chart}>
-                <XAxis dataKey="month" stroke="#8b98a9" fontSize={11} />
-                <YAxis stroke="#8b98a9" fontSize={11} />
+                <XAxis dataKey="month" stroke="#9BA7AD" fontSize={11} />
+                <YAxis stroke="#9BA7AD" fontSize={11} />
                 <Tooltip contentStyle={tip} />
                 <Legend />
-                <Bar dataKey="Revenue" fill="#39ff14" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="Expenses" fill="#ff2e4d" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="Revenue" fill="#10B981" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="Expenses" fill="#E11D48" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
