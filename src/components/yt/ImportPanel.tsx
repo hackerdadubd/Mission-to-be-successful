@@ -174,7 +174,7 @@ export default function ImportPanel() {
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <label className="flex items-center gap-1">
-                  <input type="checkbox" checked={it.include} className="accent-[#BD987A]"
+                  <input type="checkbox" checked={it.include} className="accent-[#C69B70]"
                     onChange={(e) => patch(it.id, { include: e.target.checked })} /> ইমপোর্ট
                 </label>
                 <button className="text-danger underline" onClick={drop}>বাতিল</button>

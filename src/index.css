@@ -2,15 +2,17 @@
 
 @theme {
   --color-bg: #181D27;
-  --color-panel: #232A38;
-  --color-border: #424E5E;
-  --color-neon: #BD987A;      /* প্রাইমারি অ্যাকসেন্ট (Bronze/Sand) */
-  --color-emerald: #10B981;   /* পজিটিভ: আয়, কমপ্লিট */
-  --color-danger: #E11D48;    /* সতর্কতা, খরচ, বিপজ্জনক */
-  --color-black: #181D27;     /* বাটনের ভেতরের লেখা (text-black) */
-  --color-gray-300: #E2E8F0;
-  --color-gray-400: #9BA7AD;  /* Muted text */
-  --color-gray-500: #8A969C;
+  --color-panel: #222B3A;
+  --color-panel2: #283447;
+  --color-border: #354155;
+  --color-neon: #C69B70;      /* প্রাইমারি অ্যাকসেন্ট (গোল্ড) */
+  --color-emerald: #28C58A;   /* শুধু ইতিবাচক/সফল */
+  --color-danger: #EF5B67;    /* শুধু বিপজ্জনক/এরর */
+  --color-warning: #E9B45C;
+  --color-black: #181D27;     /* সোনালি বাটনের ভেতরের লেখা */
+  --color-gray-300: #D5DCE6;
+  --color-gray-400: #AAB5C5;  /* সেকেন্ডারি লেখা */
+  --color-gray-500: #8C98AA;
 }
 
 html {
@@ -19,49 +21,98 @@ html {
 
 body {
   background: var(--color-bg);
-  color: #E2E8F0;
+  color: #F1F5F9;
   font-family: system-ui, 'Segoe UI', 'Nirmala UI', 'Noto Sans Bengali', sans-serif;
+  line-height: 1.6; /* বাংলা যুক্তাক্ষরের জন্য */
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-/* পেজ ও সেকশনের শিরোনাম: প্রধান লেখার রঙ */
-h2.text-neon, h3.text-neon, h4.text-neon {
-  color: #E2E8F0;
+::selection {
+  background: rgba(198, 155, 112, 0.35);
 }
 
-/* ইনপুট ফিল্ড: Surface রঙ (চেকবক্স ছাড়া) */
+/* পেজের মূল শিরোনাম: প্রধান লেখার রঙ। সেকশন শিরোনাম (h3) গোল্ড থাকে */
+h2.text-neon {
+  color: #F1F5F9;
+  letter-spacing: -0.01em;
+}
+
+/* ইনপুট: দ্বিতীয় প্যানেলের রঙ */
 input:not([type='checkbox']):not([type='radio']),
 select,
 textarea {
-  background-color: #232A38;
-  color: #E2E8F0;
+  background-color: #283447;
+  color: #F1F5F9;
 }
 select option {
-  background-color: #232A38;
-  color: #E2E8F0;
+  background-color: #283447;
+  color: #F1F5F9;
 }
-input[type='checkbox'] {
-  accent-color: #BD987A !important;
+input::placeholder,
+textarea::placeholder {
+  color: #8C98AA;
+}
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: #C69B70 !important;
 }
 
-/* বাটন হোভার */
-button.bg-neon:hover,
+/* ফোকাস: কীবোর্ড ব্যবহারকারীর জন্য স্পষ্ট */
+:focus-visible {
+  outline: 2px solid #C69B70;
+  outline-offset: 2px;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(198, 155, 112, 0.3);
+}
+
+/* বাটন */
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+button.bg-neon:hover:not(:disabled),
 a.bg-neon:hover {
-  background-color: #A88264;
+  background-color: #B5895F;
 }
-button.bg-neon:disabled:hover {
-  background-color: var(--color-neon);
+button.bg-neon:active:not(:disabled) {
+  background-color: #A67B54;
 }
 
-/* সক্রিয় কার্ড (যেমন Plan A): হালকা ব্রোঞ্জ আভা */
+/* মৃদু ট্রানজিশন, শুধু রঙে */
+button, a, input, select, textarea {
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* ছোট লেখা আরও পড়ার মতো */
+.text-\[10px\] { font-size: 11px; }
+.text-\[9px\] { font-size: 10px; }
+
+/* টাচ স্ক্রিনে বাটন ও ইনপুট চাপা সহজ */
+@media (pointer: coarse) {
+  button.bg-neon, button.border,
+  select, input:not([type='checkbox']):not([type='radio']) {
+    min-height: 40px;
+  }
+}
+
+/* সক্রিয় কার্ড (যেমন Plan A) */
 .active-card {
-  background-image: linear-gradient(rgba(189, 152, 122, 0.1), rgba(189, 152, 122, 0.1));
+  background-image: linear-gradient(rgba(198, 155, 112, 0.1), rgba(198, 155, 112, 0.1));
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #424E5E transparent;
+  scrollbar-color: #354155 transparent;
 }
 
 @media print {

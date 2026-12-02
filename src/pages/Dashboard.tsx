@@ -164,12 +164,12 @@ export default function Dashboard() {
               <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={weekData}>
-                    <XAxis dataKey="day" stroke="#9BA7AD" fontSize={12} />
-                    <YAxis stroke="#9BA7AD" fontSize={12} />
+                    <XAxis dataKey="day" stroke="#AAB5C5" fontSize={12} />
+                    <YAxis stroke="#AAB5C5" fontSize={12} />
                     <Tooltip contentStyle={tip} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
                     <Legend />
-                    <Bar dataKey="Planned" fill="#424E5E" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="Actual" fill="#BD987A" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="Planned" fill="#354155" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="Actual" fill="#C69B70" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -181,10 +181,10 @@ export default function Dashboard() {
               <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={monthData}>
-                    <XAxis dataKey="day" stroke="#9BA7AD" fontSize={10} />
-                    <YAxis stroke="#9BA7AD" fontSize={12} />
+                    <XAxis dataKey="day" stroke="#AAB5C5" fontSize={10} />
+                    <YAxis stroke="#AAB5C5" fontSize={12} />
                     <Tooltip contentStyle={tip} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
-                    <Bar dataKey="hours" name="ঘণ্টা" fill="#BD987A" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="hours" name="ঘণ্টা" fill="#C69B70" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

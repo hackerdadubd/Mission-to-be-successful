@@ -8,7 +8,7 @@ import { db, type YtRow } from '../../db/db'
 import RangeInput from './RangeInput'
 import PiePanel, { makeSlices, PIE_COLORS } from './PiePanel'
 
-const tip = { background: '#232A38', border: '1px solid #424E5E' }
+const tip = { background: '#222B3A', border: '1px solid #354155' }
 type Grp = 'day' | 'week' | 'month'
 
 const short = (s: string) => (s.length > 26 ? `${s.slice(0, 26)}…` : s)
@@ -62,16 +62,16 @@ function Chart({ rows, cat, dim, metric, title, kind, topN, note, range, grp }: 
           <ResponsiveContainer width="100%" height="100%">
             {kind === 'stack' ? (
               <BarChart data={data}>
-                <XAxis dataKey="k" stroke="#9BA7AD" fontSize={10} />
-                <YAxis stroke="#9BA7AD" fontSize={11} />
+                <XAxis dataKey="k" stroke="#AAB5C5" fontSize={10} />
+                <YAxis stroke="#AAB5C5" fontSize={11} />
                 <Tooltip contentStyle={tip} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 {series.map((s, i) => <Bar key={s} dataKey={s} stackId="a" fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
               </BarChart>
             ) : (
               <LineChart data={data}>
-                <XAxis dataKey="k" stroke="#9BA7AD" fontSize={10} />
-                <YAxis stroke="#9BA7AD" fontSize={11} />
+                <XAxis dataKey="k" stroke="#AAB5C5" fontSize={10} />
+                <YAxis stroke="#AAB5C5" fontSize={11} />
                 <Tooltip contentStyle={tip} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 {series.map((s, i) => (

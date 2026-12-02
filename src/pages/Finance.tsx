@@ -208,12 +208,12 @@ export default function Finance() {
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={trend}>
-                <XAxis dataKey="month" stroke="#9BA7AD" fontSize={11} />
-                <YAxis stroke="#9BA7AD" fontSize={11} />
-                <Tooltip contentStyle={{ background: '#232A38', border: '1px solid #424E5E' }} />
+                <XAxis dataKey="month" stroke="#AAB5C5" fontSize={11} />
+                <YAxis stroke="#AAB5C5" fontSize={11} />
+                <Tooltip contentStyle={{ background: '#222B3A', border: '1px solid #354155' }} />
                 <Legend />
-                <Bar dataKey="Revenue" fill="#10B981" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="Expenses" fill="#E11D48" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="Revenue" fill="#28C58A" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="Expenses" fill="#EF5B67" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -226,10 +226,10 @@ export default function Finance() {
             <div className="h-52">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={sources} layout="vertical">
-                  <XAxis type="number" stroke="#9BA7AD" fontSize={11} />
-                  <YAxis type="category" dataKey="name" width={110} stroke="#9BA7AD" fontSize={10} />
-                  <Tooltip contentStyle={{ background: '#232A38', border: '1px solid #424E5E' }} />
-                  <Bar dataKey="USD" fill="#10B981" radius={[0, 3, 3, 0]} />
+                  <XAxis type="number" stroke="#AAB5C5" fontSize={11} />
+                  <YAxis type="category" dataKey="name" width={110} stroke="#AAB5C5" fontSize={10} />
+                  <Tooltip contentStyle={{ background: '#222B3A', border: '1px solid #354155' }} />
+                  <Bar dataKey="USD" fill="#28C58A" radius={[0, 3, 3, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

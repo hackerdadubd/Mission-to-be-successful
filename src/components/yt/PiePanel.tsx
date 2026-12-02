@@ -1,7 +1,7 @@
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 
-export const PIE_COLORS = ['#BD987A', '#38BDF8', '#10B981', '#FACC15', '#A78BFA', '#FB923C', '#9BA7AD']
-const tip = { background: '#232A38', border: '1px solid #424E5E' }
+export const PIE_COLORS = ['#C69B70', '#6EA8FE', '#E9B45C', '#A78BFA', '#FB923C', '#5CC8C8', '#AAB5C5']
+const tip = { background: '#222B3A', border: '1px solid #354155' }
 const n2 = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
 
 export interface Slice { name: string; value: number }
@@ -35,7 +35,7 @@ export default function PiePanel({ slices, total, label }: { slices: Slice[]; to
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={slices} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="90%"
-                  paddingAngle={1} stroke="#232A38">
+                  paddingAngle={1} stroke="#222B3A">
                   {slices.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                 </Pie>
                 <Tooltip contentStyle={tip} formatter={(v) => n2(Number(v))} />

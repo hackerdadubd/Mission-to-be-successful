@@ -175,10 +175,10 @@ export default function AdmissionTracker() {
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={mocks}>
-                <XAxis dataKey="date" stroke="#9BA7AD" fontSize={11} />
-                <YAxis domain={[0, 100]} stroke="#9BA7AD" fontSize={11} />
-                <Tooltip contentStyle={{ background: '#232A38', border: '1px solid #424E5E' }} />
-                <Line type="monotone" dataKey="percent" name="%" stroke="#BD987A" strokeWidth={2} />
+                <XAxis dataKey="date" stroke="#AAB5C5" fontSize={11} />
+                <YAxis domain={[0, 100]} stroke="#AAB5C5" fontSize={11} />
+                <Tooltip contentStyle={{ background: '#222B3A', border: '1px solid #354155' }} />
+                <Line type="monotone" dataKey="percent" name="%" stroke="#C69B70" strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
           </div>

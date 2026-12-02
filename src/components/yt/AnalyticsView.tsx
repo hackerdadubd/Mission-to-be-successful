@@ -7,7 +7,7 @@ import { CATEGORY_LABELS, FIELDS } from '../../lib/yt/schema'
 import RangeInput from './RangeInput'
 import PiePanel, { makeSlices } from './PiePanel'
 
-const tip = { background: '#232A38', border: '1px solid #424E5E' }
+const tip = { background: '#222B3A', border: '1px solid #354155' }
 const NA = <span className="text-xs text-gray-500">Not available (এই দৈনিক ফাইলে নেই, উপরের মোট সামারি দেখুন)</span>
 const ratio = ['ctr', 'rpm', 'cpm', 'avgPctViewed', 'avgViewDuration']
 const n2 = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
@@ -203,15 +203,15 @@ export default function AnalyticsView() {
               <ResponsiveContainer width="100%" height="100%">
                 {grp === 'day' ? (
                   <LineChart data={series}>
-                    <XAxis dataKey="k" stroke="#9BA7AD" fontSize={10} /><YAxis stroke="#9BA7AD" fontSize={11} />
+                    <XAxis dataKey="k" stroke="#AAB5C5" fontSize={10} /><YAxis stroke="#AAB5C5" fontSize={11} />
                     <Tooltip contentStyle={tip} />
-                    <Line type="monotone" dataKey="v" name={FIELDS[metric].label} stroke="#BD987A" dot={false} strokeWidth={2} />
+                    <Line type="monotone" dataKey="v" name={FIELDS[metric].label} stroke="#C69B70" dot={false} strokeWidth={2} />
                   </LineChart>
                 ) : (
                   <BarChart data={series}>
-                    <XAxis dataKey="k" stroke="#9BA7AD" fontSize={10} /><YAxis stroke="#9BA7AD" fontSize={11} />
+                    <XAxis dataKey="k" stroke="#AAB5C5" fontSize={10} /><YAxis stroke="#AAB5C5" fontSize={11} />
                     <Tooltip contentStyle={tip} />
-                    <Bar dataKey="v" name={FIELDS[metric].label} fill="#BD987A" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="v" name={FIELDS[metric].label} fill="#C69B70" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 )}
               </ResponsiveContainer>
