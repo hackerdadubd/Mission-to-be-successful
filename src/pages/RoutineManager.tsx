@@ -1,16 +1,16 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Pencil, Trash2 } from 'lucide-react'
 import { db, type Routine } from '../db/db'
 import RoutineImport from '../components/RoutineImport'
 
-const categories = ['Education', 'Cybersecurity', 'Freelancing', 'YouTube', 'Business', 'Personal']
+const baseCategories = ['Education', 'Cybersecurity', 'Freelancing', 'YouTube', 'Business', 'Personal']
 const priorities: Routine['priority'][] = ['Low', 'Medium', 'High']
 const repeats: Routine['repeat'][] = ['Daily', 'Weekly', 'Custom']
 
 type Form = Omit<Routine, 'id'>
 const empty = (): Form => ({
-  name: '', category: categories[0], startTime: '06:00', endTime: '07:00',
+  name: '', category: baseCategories[0], startTime: '06:00', endTime: '07:00',
   priority: 'Medium', repeat: 'Daily', done: false,
 })
 
@@ -26,11 +26,20 @@ export default function RoutineManager() {
   const [fRep, setFRep] = useState('')
 
   const all = rows ?? []
+  const categories = useMemo(
+    () => Array.from(new Set([...baseCategories, ...all.map((r) => r.category).filter(Boolean)])),
+    [all],
+  )
+  const formCategories = categories.includes(form.category) ? categories : [...categories, form.category]
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }))
 
   async function save() {
     if (!form.name.trim()) return setError('কাজের নাম দিন।')
-    if (form.endTime <= form.startTime) return setError('শেষ সময় শুরুর পরে হতে হবে।')
+    const hasTime = form.startTime || form.endTime
+    if (hasTime && (!form.startTime || !form.endTime)) {
+      return setError('শুরু ও শেষ দুটোই দিন, অথবা দুটোই ফাঁকা রাখুন।')
+    }
+    if (hasTime && form.endTime <= form.startTime) return setError('শেষ সময় শুরুর পরে হতে হবে।')
     if (editingId !== null) await db.routines.update(editingId, form)
     else await db.routines.add(form)
     setForm(empty())
@@ -61,10 +70,15 @@ export default function RoutineManager() {
 
   const shown = all
     .filter((r) => (!fCat || r.category === fCat) && (!fRep || r.repeat === fRep))
-    .sort((a, b) => a.startTime.localeCompare(b.startTime))
+    .sort((a, b) => (a.startTime || '99:99').localeCompare(b.startTime || '99:99'))
   const doneCount = shown.filter((r) => r.done).length
   const pct = shown.length ? Math.round((doneCount / shown.length) * 100) : 0
   const pColor = { High: 'text-danger', Medium: 'text-neon', Low: 'text-gray-400' }
+
+  const timeText = (r: Routine) =>
+    r.startTime && r.endTime
+      ? `${r.startTime}–${r.endTime}`
+      : r.plannedMinutes ? `${r.plannedMinutes} মিনিট` : 'সময় নেই'
 
   return (
     <div className="space-y-6">
@@ -93,7 +107,7 @@ export default function RoutineManager() {
           </label>
           <label className="text-xs text-gray-400">ক্যাটাগরি
             <select className={input} value={form.category} onChange={(e) => set('category', e.target.value)}>
-              {categories.map((c) => <option key={c}>{c}</option>)}
+              {formCategories.map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
           <label className="text-xs text-gray-400">শুরু
@@ -148,11 +162,15 @@ export default function RoutineManager() {
           <div key={r.id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-panel p-3">
             <label className="flex min-w-0 items-center gap-3 text-sm">
               <input type="checkbox" checked={r.done} onChange={() => toggle(r)} className="h-4 w-4" />
-              <span className={r.done ? 'line-through opacity-50' : ''}>
-                <span className="font-semibold">{r.startTime}–{r.endTime} · {r.name}</span>
+              <span className={`min-w-0 ${r.done ? 'line-through opacity-50' : ''}`}>
+                <span className="font-semibold">{timeText(r)} · {r.name}</span>
                 <span className="block text-xs text-gray-400">
-                  {r.category} · {r.repeat} · <span className={pColor[r.priority]}>{r.priority}</span>
+                  {r.group && `${r.group} · `}{r.category} · {r.repeat} ·{' '}
+                  <span className={pColor[r.priority]}>{r.priority}</span>
+                  {r.startDate && ` · শুরু ${r.startDate}`}
+                  {r.endDate && ` → ${r.endDate}`}
                 </span>
+                {r.notes && <span className="block text-xs text-gray-500">{r.notes}</span>}
               </span>
             </label>
             <div className="flex shrink-0 gap-3">

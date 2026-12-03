@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Upload, Download } from 'lucide-react'
 import { db, type Routine } from '../db/db'
 import { readTextFile, parseTable, mapHeaders, parseTime, bnDigits } from '../lib/textImport'
+import { parseDate } from '../lib/yt/normalize'
 import { download } from '../lib/download'
 
 const categories = ['Education', 'Cybersecurity', 'Freelancing', 'YouTube', 'Business', 'Personal']
@@ -13,12 +14,17 @@ const REP_BN: Record<string, Routine['repeat']> = { 'দৈনিক': 'Daily', 
 
 const ALIASES: Record<string, string[]> = {
   name: ['name', 'task', 'task name', 'activity', 'কাজ', 'কাজের নাম'],
+  group: ['routine_name', 'routine name', 'routine', 'group', 'রুটিন', 'রুটিনের নাম'],
   category: ['category', 'ক্যাটাগরি'],
   start: ['start', 'start time', 'from', 'শুরু', 'শুরুর সময়'],
   end: ['end', 'end time', 'to', 'শেষ', 'শেষ সময়'],
   time: ['time', 'সময়'],
   priority: ['priority', 'অগ্রাধিকার'],
   repeat: ['repeat', 'frequency', 'পুনরাবৃত্তি'],
+  minutes: ['planned_minutes', 'planned minutes', 'minutes', 'duration', 'পরিকল্পিত মিনিট'],
+  startDate: ['start_date', 'start date', 'date', 'শুরুর তারিখ', 'তারিখ'],
+  endDate: ['end_date', 'end date', 'শেষ তারিখ'],
+  notes: ['notes', 'note', 'description', 'নোট'],
 }
 
 const SIDE = String.raw`\d{1,2}(?:[:.]\d{2}\s*(?:am|pm)?|\s*(?:am|pm))`
@@ -31,9 +37,26 @@ const pick = <T extends string>(list: readonly T[], bn: Record<string, T>, raw: 
 }
 const pickCat = (raw: string) => categories.find((c) => c.toLowerCase() === raw.trim().toLowerCase())
 
+const pad = (n: number) => String(n).padStart(2, '0')
+const addMin = (t: string, min: number): string | undefined => {
+  const [h, m] = t.split(':').map(Number)
+  const total = h * 60 + m + min
+  return total > 1439 ? undefined : `${pad(Math.floor(total / 60))}:${pad(total % 60)}`
+}
+
+interface Fields {
+  name: string; group: string; start: string; end: string; cat: string; pri: string
+  rep: string; minutes: string; startDate: string; endDate: string; notes: string
+}
+const blank = (): Fields => ({
+  name: '', group: '', start: '', end: '', cat: '', pri: '', rep: '',
+  minutes: '', startDate: '', endDate: '', notes: '',
+})
+
 interface Draft {
-  line: number; name: string; start: string; end: string
+  line: number; name: string; group: string; start: string; end: string
   category?: string; priority?: Routine['priority']; repeat?: Routine['repeat']
+  minutes?: number; startDate?: string; endDate?: string; notes?: string
   ignored: string[]
 }
 interface Bad { line: number; text: string; reason: string }
@@ -42,37 +65,102 @@ function parse(text: string) {
   const drafts: Draft[] = []
   const bad: Bad[] = []
 
-  const add = (line: number, label: string, name: string, sRaw: string, eRaw: string,
-    cat: string, pri: string, rep: string, ignored: string[]) => {
-    const n = name.trim()
-    if (!n) { bad.push({ line, text: label, reason: 'কাজের নাম নেই' }); return }
-    if (n.length > 120) { bad.push({ line, text: label, reason: 'নাম ১২০ অক্ষরের বেশি' }); return }
-    const start = parseTime(sRaw)
-    const end = parseTime(eRaw)
-    if (!start || !end) { bad.push({ line, text: label, reason: 'সময় পড়া যায়নি (যেমন 06:00 বা 6:30 PM)' }); return }
-    if (end <= start) { bad.push({ line, text: label, reason: 'শেষ সময় শুরুর পরে হতে হবে' }); return }
-    const category = cat ? pickCat(cat) : undefined
-    const priority = pri ? pick(priorities, PRI_BN, pri) : undefined
-    const repeat = rep ? pick(repeats, REP_BN, rep) : undefined
-    if (cat && !category) ignored.push(`ক্যাটাগরি "${cat}"`)
-    if (pri && !priority) ignored.push(`অগ্রাধিকার "${pri}"`)
-    if (rep && !repeat) ignored.push(`পুনরাবৃত্তি "${rep}"`)
-    drafts.push({ line, name: n, start, end, category, priority, repeat, ignored })
+  const add = (line: number, label: string, f: Fields, ignored: string[], freeCat: boolean) => {
+    const fail = (reason: string) => { bad.push({ line, text: label, reason }) }
+    const name = f.name.trim()
+    const group = f.group.trim()
+    if (!name) return fail('কাজের নাম নেই')
+    if (name.length > 120 || group.length > 120) return fail('নাম ১২০ অক্ষরের বেশি')
+
+    const mm = bnDigits(f.minutes).trim()
+    let minutes: number | undefined
+    if (mm) {
+      if (!/^\d{1,4}$/.test(mm) || Number(mm) < 1 || Number(mm) > 1440) {
+        return fail(`মিনিট ১–১৪৪০ এর সংখ্যা হতে হবে ("${mm}")`)
+      }
+      minutes = Number(mm)
+    }
+
+    const sTxt = f.start.trim()
+    const eTxt = f.end.trim()
+    let start = ''
+    let end = ''
+    if (sTxt) {
+      const s = parseTime(sTxt)
+      if (!s) return fail(`শুরুর সময় পড়া যায়নি ("${sTxt}")`)
+      let e: string | undefined
+      if (eTxt) {
+        e = parseTime(eTxt)
+        if (!e) return fail(`শেষ সময় পড়া যায়নি ("${eTxt}")`)
+      } else if (minutes !== undefined) {
+        e = addMin(s, minutes)
+        if (!e) return fail('শুরু + মিনিট রাত ১২টা পেরিয়ে যায়')
+      } else {
+        return fail('শুরুর সময় আছে কিন্তু শেষ সময় বা মিনিট নেই')
+      }
+      if (e <= s) return fail('শেষ সময় শুরুর পরে হতে হবে')
+      start = s
+      end = e
+    } else if (eTxt) {
+      return fail('শেষ সময় আছে কিন্তু শুরুর সময় নেই')
+    }
+
+    let startDate: string | undefined
+    let endDate: string | undefined
+    if (f.startDate.trim()) {
+      startDate = parseDate(f.startDate)
+      if (!startDate) return fail(`শুরুর তারিখ পড়া যায়নি বা অস্পষ্ট ("${f.startDate}"), YYYY-MM-DD লিখুন`)
+    }
+    if (f.endDate.trim()) {
+      endDate = parseDate(f.endDate)
+      if (!endDate) return fail(`শেষ তারিখ পড়া যায়নি বা অস্পষ্ট ("${f.endDate}"), YYYY-MM-DD লিখুন`)
+    }
+    if (startDate && endDate && endDate < startDate) return fail('শেষ তারিখ শুরুর আগে হতে পারে না')
+
+    const notes = f.notes.trim()
+    if (notes.length > 500) return fail('নোট ৫০০ অক্ষরের বেশি')
+
+    const rawCat = f.cat.trim()
+    let category: string | undefined
+    if (rawCat) {
+      category = pickCat(rawCat) ?? (freeCat && rawCat.length <= 40 ? rawCat : undefined)
+      if (!category) ignored.push(`ক্যাটাগরি "${rawCat}"`)
+    }
+    const priority = f.pri ? pick(priorities, PRI_BN, f.pri) : undefined
+    const repeat = f.rep ? pick(repeats, REP_BN, f.rep) : undefined
+    if (f.pri && !priority) ignored.push(`অগ্রাধিকার "${f.pri}"`)
+    if (f.rep && !repeat) ignored.push(`পুনরাবৃত্তি "${f.rep}"`)
+
+    drafts.push({
+      line, name, group, start, end, category, priority, repeat, minutes,
+      startDate, endDate, notes: notes || undefined, ignored,
+    })
   }
 
   const rows = parseTable(text)
   const idx = rows.length ? mapHeaders(rows[0], ALIASES) : {}
-  const tableMode = idx.name !== undefined && (idx.start !== undefined || idx.time !== undefined)
+  const tableMode = idx.name !== undefined && Object.keys(idx).length >= 2
 
   if (tableMode) {
+    const used = new Set(Object.values(idx))
+    const unrecognized = rows[0].filter((h, i) => h && !used.has(i))
     rows.slice(1).forEach((r, i) => {
       if (r.every((c) => c === '')) return
-      const get = (k: string) => (idx[k] === undefined ? '' : r[idx[k]] ?? '')
-      let s = get('start'), e = get('end')
-      if (idx.start === undefined) [s, e = ''] = bnDigits(get('time')).split(SPLIT)
-      add(i + 2, r.join(', '), get('name'), s, e, get('category'), get('priority'), get('repeat'), [])
+      const g = (k: string) => (idx[k] === undefined ? '' : (r[idx[k]] ?? '').trim())
+      let start = g('start')
+      let end = g('end')
+      if (idx.start === undefined && idx.time !== undefined) {
+        const [a, b = ''] = bnDigits(g('time')).split(SPLIT)
+        start = a
+        end = b
+      }
+      add(i + 2, r.join(', '), {
+        name: g('name'), group: g('group'), start, end, cat: g('category'), pri: g('priority'),
+        rep: g('repeat'), minutes: g('minutes'), startDate: g('startDate'), endDate: g('endDate'),
+        notes: g('notes'),
+      }, [], true)
     })
-    return { drafts, bad, mode: 'CSV (হেডারসহ)' }
+    return { drafts, bad, mode: 'CSV (হেডারসহ)', unrecognized }
   }
 
   text.split(/\r?\n/).forEach((raw, i) => {
@@ -83,17 +171,20 @@ function parse(text: string) {
     const rest = `${line.slice(0, m.index)} ${line.slice(m.index + m[0].length)}`
       .trim().replace(/^[\s|,:\-–—]+|[\s|,:\-–—]+$/g, '')
     const parts = rest.split('|').map((p) => p.trim()).filter(Boolean)
-    let cat = '', pri = '', rep = ''
+    const f = blank()
+    f.name = parts[0] ?? ''
+    f.start = m[1]
+    f.end = m[2]
     const ignored: string[] = []
     parts.slice(1).forEach((p) => {
-      if (!cat && pickCat(p)) cat = p
-      else if (!pri && pick(priorities, PRI_BN, p)) pri = p
-      else if (!rep && pick(repeats, REP_BN, p)) rep = p
+      if (!f.cat && pickCat(p)) f.cat = p
+      else if (!f.pri && pick(priorities, PRI_BN, p)) f.pri = p
+      else if (!f.rep && pick(repeats, REP_BN, p)) f.rep = p
       else ignored.push(`"${p}"`)
     })
-    add(i + 1, line, parts[0] ?? '', m[1], m[2], cat, pri, rep, ignored)
+    add(i + 1, line, f, ignored, false)
   })
-  return { drafts, bad, mode: 'টেক্সট (প্রতি লাইনে একটি কাজ)' }
+  return { drafts, bad, mode: 'টেক্সট (প্রতি লাইনে একটি কাজ)', unrecognized: [] as string[] }
 }
 
 const input =
@@ -116,13 +207,13 @@ export default function RoutineImport() {
   const rows = useMemo(() => {
     if (!parsed) return []
     const seen = new Set((existing ?? []).map((r) =>
-      `${r.name.trim().toLowerCase()}|${r.startTime}|${r.endTime}|${r.repeat}`))
+      [r.group ?? '', r.name.trim(), r.startTime, r.endTime, r.repeat].join('|').toLowerCase()))
     return parsed.drafts.map((d) => {
       const f = {
         name: d.name, startTime: d.start, endTime: d.end,
         category: d.category ?? dCat, priority: d.priority ?? dPri, repeat: d.repeat ?? dRep,
       }
-      const key = `${f.name.toLowerCase()}|${f.startTime}|${f.endTime}|${f.repeat}`
+      const key = [d.group, f.name, f.startTime, f.endTime, f.repeat].join('|').toLowerCase()
       const dup = seen.has(key)
       seen.add(key)
       return { d, f, dup }
@@ -146,7 +237,19 @@ export default function RoutineImport() {
 
   async function save() {
     try {
-      await db.routines.bulkAdd(fresh.map((r) => ({ ...r.f, done: false })))
+      const docs = fresh.map(({ d, f }) => {
+        const doc: Omit<Routine, 'id'> = {
+          name: f.name, category: f.category, startTime: f.startTime, endTime: f.endTime,
+          priority: f.priority, repeat: f.repeat, done: false,
+        }
+        if (d.group) doc.group = d.group
+        if (d.minutes !== undefined) doc.plannedMinutes = d.minutes
+        if (d.startDate) doc.startDate = d.startDate
+        if (d.endDate) doc.endDate = d.endDate
+        if (d.notes) doc.notes = d.notes
+        return doc
+      })
+      await db.routines.bulkAdd(docs)
       setMsg(`${fresh.length}টি রুটিন যোগ হয়েছে। ${rows.length - fresh.length}টি আগে থেকেই ছিল, বাদ গেছে।`)
       setText(''); setFileName('')
     } catch (e) {
@@ -155,11 +258,14 @@ export default function RoutineImport() {
   }
 
   function sample() {
-    const csv = '\uFEFFname,category,start,end,priority,repeat\r\nMorning study,Education,06:00,07:30,High,Daily\r\n'
-    download('routine-sample.csv', csv, 'text/csv;charset=utf-8')
+    const csv =
+      '\uFEFFroutine_name,task,category,priority,frequency,planned_minutes,start_date,start_time,notes\r\n' +
+      'উদাহরণ রুটিন,উদাহরণ কাজ,Education,High,Daily,60,2026-12-03,,\r\n'
+    download('routine-template.csv', csv, 'text/csv;charset=utf-8')
   }
 
   const usedDefault = rows.some((r) => !r.d.category || !r.d.priority || !r.d.repeat)
+  const noTime = rows.filter((r) => !r.f.startTime).length
 
   return (
     <div className="space-y-3 rounded-lg border border-border bg-panel p-4">
@@ -172,11 +278,13 @@ export default function RoutineImport() {
 
       {open && (
         <div className="space-y-1 text-xs text-gray-400">
-          <p><b>CSV:</b> হেডার সারি লাগবে। কলাম: name (বা কাজ), start (বা শুরু), end (বা শেষ); ঐচ্ছিক: category, priority, repeat। অথবা name ও time (06:00-07:00)।</p>
-          <p><b>টেক্সট:</b> প্রতি লাইনে একটি কাজ। যেমন <code>06:00-07:30 | Morning study | Education | High | Daily</code> বা শুধু <code>18:00-19:00 ফজরের নামাজ</code>। <code>#</code> দিয়ে শুরু লাইন বাদ যায়।</p>
-          <p>ফাইল UTF-8 হতে হবে। "done" কলাম থাকলেও সব নতুন রুটিন অসম্পন্ন থাকে।</p>
+          <p><b>CSV:</b> হেডার সারি লাগবে। শুধু কাজের নাম দরকার (task বা name বা কাজ)। বাকি সব ঐচ্ছিক:</p>
+          <p>routine_name (গ্রুপ), category, priority, frequency (বা repeat), planned_minutes, start_date, end_date, start_time, end_time, notes।</p>
+          <p>দিনের সময় (start_time/end_time) না থাকলে ফাঁকা থাকে, আমি বানাই না। start_time ও planned_minutes থাকলে শেষের সময় হিসাব হয়।</p>
+          <p><b>টেক্সট:</b> প্রতি লাইনে একটি কাজ, সময়সহ। যেমন <code>06:00-07:30 | Morning study | Education | High | Daily</code>। <code>#</code> দিয়ে শুরু লাইন বাদ যায়।</p>
+          <p>ফাইল UTF-8 হতে হবে। ক্যাটাগরি যা লিখবেন তাই থাকবে। "done" কলাম থাকলেও সব নতুন রুটিন অসম্পন্ন থাকে।</p>
           <button className="mt-1 flex items-center gap-1 text-neon underline" onClick={sample}>
-            <Download size={12} /> নমুনা CSV নামান
+            <Download size={12} /> টেমপ্লেট CSV নামান
           </button>
         </div>
       )}
@@ -197,6 +305,16 @@ export default function RoutineImport() {
             ফাইল: <b>{fileName}</b> · পড়া হয়েছে: {parsed.mode} · বৈধ {rows.length}টি
             ({fresh.length}টি নতুন, {rows.length - fresh.length}টি আগে আছে) · বাদ {parsed.bad.length}টি
           </p>
+          {parsed.unrecognized.length > 0 && (
+            <p className="text-xs text-gray-500">
+              অচেনা কলাম (সংরক্ষণ হবে না): {parsed.unrecognized.join(', ')}
+            </p>
+          )}
+          {noTime > 0 && (
+            <p className="text-xs text-gray-400">
+              {noTime}টি রুটিনে দিনের সময় নেই। ফাইলে না থাকায় ফাঁকা থাকবে, পরে কার্ড থেকে সময় দিতে পারবেন।
+            </p>
+          )}
 
           {usedDefault && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-bg/40 p-3 text-xs text-gray-400">
@@ -223,10 +341,15 @@ export default function RoutineImport() {
                   {rows.map((r) => (
                     <tr key={r.d.line} className={`border-t border-border ${r.dup ? 'opacity-50' : ''}`}>
                       <td className="p-2">{r.d.line}</td>
-                      <td className="p-2">{r.f.startTime}–{r.f.endTime}</td>
                       <td className="p-2">
+                        {r.f.startTime ? `${r.f.startTime}–${r.f.endTime}` : <span className="text-gray-500">সময় নেই</span>}
+                        {r.d.minutes !== undefined && <span className="block text-[11px] text-gray-500">{r.d.minutes} মিনিট</span>}
+                      </td>
+                      <td className="p-2">
+                        {r.d.group && <span className="block text-[11px] text-gray-500">{r.d.group}</span>}
                         {r.f.name}
-                        {r.d.ignored.length > 0 && <span className="block text-[10px] text-gray-500">অচেনা বাদ: {r.d.ignored.join(', ')}</span>}
+                        {r.d.startDate && <span className="block text-[11px] text-gray-500">শুরু: {r.d.startDate}{r.d.endDate ? ` → ${r.d.endDate}` : ''}</span>}
+                        {r.d.ignored.length > 0 && <span className="block text-[11px] text-gray-500">অচেনা বাদ: {r.d.ignored.join(', ')}</span>}
                       </td>
                       <td className="p-2">{r.f.category}{!r.d.category && <span className="text-gray-500"> (ডিফল্ট)</span>}</td>
                       <td className="p-2">{r.f.priority}{!r.d.priority && <span className="text-gray-500"> (ডিফল্ট)</span>}</td>

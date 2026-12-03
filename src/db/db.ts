@@ -22,11 +22,17 @@ export interface Routine {
   id?: number
   name: string
   category: string
-  startTime: string // HH:mm
+  startTime: string // HH:mm, ফাইল থেকে এলে ফাঁকা ('') হতে পারে
   endTime: string
   priority: 'Low' | 'Medium' | 'High'
   repeat: 'Daily' | 'Weekly' | 'Custom'
   done: boolean
+  // ঐচ্ছিক (ফাইল আমদানি থেকে), ইনডেক্স নয় তাই স্কিমা বদলায়নি
+  group?: string
+  plannedMinutes?: number
+  startDate?: string
+  endDate?: string
+  notes?: string
 }
 
 export interface GenericItem {
@@ -51,7 +57,7 @@ export interface YtImport {
   mapping: Record<string, string> // মূল কলাম -> ফিল্ড
   unmapped: string[]
   importedAt: string
-    fileModified?: number
+  fileModified?: number
   added?: number
   updated?: number
 }
@@ -67,7 +73,7 @@ export interface YtRow {
   dims: Record<string, string>
   metrics: Record<string, number> // শুধু ফাইলে যা ছিল
   extra: Record<string, string> // চেনা যায়নি এমন কলাম, মূল নামে
-    srcModified?: number
+  srcModified?: number
 }
 
 class AppDB extends Dexie {
