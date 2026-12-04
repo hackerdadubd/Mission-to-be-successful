@@ -8,6 +8,7 @@ import {
 import { BookOpen, ListChecks, TrendingUp, TrendingDown, Terminal, Video } from 'lucide-react'
 import { db } from '../db/db'
 import { todayStr, fmtMinutes, countLines, calcStreak } from '../lib/dates'
+import { isActiveOn } from '../lib/routineSync'
 import { Card, Empty, Progress, Loading, tip } from '../components/ui'
 import EducationSection from '../components/dashboard/EducationSection'
 import SkillsSection from '../components/dashboard/SkillsSection'
@@ -31,21 +32,25 @@ const quick = [
 ]
 
 export default function Dashboard() {
+  const now = new Date()
+  const today = todayStr()
   const records = useLiveQuery(() => db.dailyRecords.toArray(), [])
   const routines = useLiveQuery(() => db.routines.toArray(), [])
   const milestones = useLiveQuery(() => db.milestones.toArray(), [])
   const goalRow = useLiveQuery(() => db.settings.get('dailyGoalMinutes'), [])
+  const todayLinked = useLiveQuery(
+    () => db.dailyRecords.where('date').equals(today).filter((r) => r.routineId !== undefined).toArray(),
+    [today],
+  )
 
   const [goalInput, setGoalInput] = useState('')
   useEffect(() => {
     if (goalRow) setGoalInput(String(Number(goalRow.value) / 60 || ''))
   }, [goalRow])
 
-  if (!records || !routines || !milestones) return <Loading />
+  if (!records || !routines || !milestones || !todayLinked) return <Loading />
 
   const all = records
-  const now = new Date()
-  const today = todayStr()
   const sumMin = (list: typeof all) => list.reduce((s, r) => s + (r.actualMinutes || 0), 0)
   const minutesOn = (key: string) => sumMin(all.filter((r) => r.date === key))
   const plannedOn = (key: string) =>
@@ -79,7 +84,12 @@ export default function Dashboard() {
     await db.settings.put({ key: 'dailyGoalMinutes', value: Math.round(h * 60) })
   }
 
-  const rDone = routines.filter((r) => r.done).length
+  // রুটিন: আজকের তারিখে সংযুক্ত রেকর্ড আছে কি না
+  const doneIds = new Set(todayLinked.map((r) => r.routineId))
+  const activeToday = routines.filter(
+    (r) => isActiveOn(r, today).active || (r.id !== undefined && doneIds.has(r.id)))
+  const rDone = activeToday.filter((r) => r.id !== undefined && doneIds.has(r.id)).length
+
   const todayRecs = all.filter((r) => r.date === today)
   const tasksDone = todayRecs.reduce((s, r) => s + countLines(r.completedTasks), 0)
   const tasksLeft = todayRecs.reduce((s, r) => s + countLines(r.uncompletedTasks), 0)
@@ -100,7 +110,7 @@ export default function Dashboard() {
             <p className="text-xs text-gray-400">আজকের অগ্রগতি</p>
             <p className="text-sm">
               পড়া <span className="font-bold text-neon">{fmtMinutes(todayMin)}</span>
-              {' · '}রুটিন <span className="font-bold text-neon">{rDone}/{routines.length}</span>
+              {' · '}রুটিন <span className="font-bold text-neon">{rDone}/{activeToday.length}</span>
               {' · '}সম্পন্ন কাজ <span className="font-bold text-neon">{tasksDone}</span>
               {tasksLeft > 0 && <span className="text-gray-500"> (বাকি {tasksLeft})</span>}
             </p>

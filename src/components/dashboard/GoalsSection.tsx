@@ -5,6 +5,7 @@ import {
 } from 'date-fns'
 import { db } from '../../db/db'
 import { todayStr, fmtMinutes, countLines } from '../../lib/dates'
+import { isActiveOn } from '../../lib/routineSync'
 import { Card, Section, Empty, Progress, Loading, daysLabel } from '../ui'
 
 type R = Record<string, any>
@@ -13,7 +14,7 @@ const f = (d: Date) => format(d, 'yyyy-MM-dd')
 export default function GoalsSection() {
   const d = useLiveQuery(async () => ({
     daily: (await db.dailyRecords.toArray()) as R[],
-    routines: (await db.routines.toArray()) as R[],
+    routines: await db.routines.toArray(),
     adm: (await db.admissions.toArray()) as R[],
     docs: (await db.documents.toArray()) as R[],
     ms: (await db.milestones.toArray()) as R[],
@@ -65,8 +66,13 @@ export default function GoalsSection() {
     ...d.projects.filter((p) => p.completionDate).map((p) => ({ date: p.completionDate, text: `প্রজেক্ট: ${p.title}` })),
   ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8)
 
-  const rDone = d.routines.filter((r) => r.done).length
-  const pending = d.routines.filter((r) => !r.done)
+  // রুটিন: আজকের তারিখে সংযুক্ত Daily Tracker রেকর্ড থেকে (পুরনো done ফিল্ড নয়)
+  const doneIds = new Set(
+    d.daily.filter((r) => r.date === today && r.routineId !== undefined).map((r) => r.routineId))
+  const activeToday = d.routines.filter(
+    (r) => isActiveOn(r, today).active || (r.id !== undefined && doneIds.has(r.id)))
+  const rDone = activeToday.filter((r) => r.id !== undefined && doneIds.has(r.id)).length
+  const pending = activeToday.filter((r) => !(r.id !== undefined && doneIds.has(r.id)))
   const todayRecs = d.daily.filter((r) => r.date === today)
   const linesDone = todayRecs.reduce((s, r) => s + countLines(r.completedTasks ?? ''), 0)
   const linesLeft = todayRecs.reduce((s, r) => s + countLines(r.uncompletedTasks ?? ''), 0)
@@ -110,7 +116,7 @@ export default function GoalsSection() {
           <p className="text-sm">রুটিন সম্পন্ন: <b className="text-neon">{rDone}</b> · বাকি: <b>{pending.length}</b></p>
           <p className="text-sm">আজকের লগে সম্পন্ন: <b className="text-neon">{linesDone}</b> · অসম্পন্ন: <b>{linesLeft}</b></p>
           {pending.slice(0, 4).map((r) => (
-            <p key={r.id} className="text-xs text-gray-400">• {r.startTime} {r.name}</p>
+            <p key={r.id} className="text-xs text-gray-400">• {r.startTime ? `${r.startTime} ` : ''}{r.name}</p>
           ))}
         </Card>
         <Card title="আসন্ন কাজ ও ডেডলাইন">

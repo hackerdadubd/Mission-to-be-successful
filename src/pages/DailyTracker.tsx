@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import MonthCalendar from '../components/MonthCalendar'
-
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Pencil, Trash2 } from 'lucide-react'
 import { db, type DailyRecord } from '../db/db'
 import { todayStr, fmtMinutes, countLines, calcStreak } from '../lib/dates'
+import { isValidIso } from '../lib/yt/normalize'
+import MonthCalendar from '../components/MonthCalendar'
 
 const methods = [
   'Reading', 'Video learning', 'Practice', 'Hands-on labs',
@@ -39,16 +39,29 @@ export default function DailyTracker() {
     setForm((f) => ({ ...f, [key]: value }))
 
   async function save() {
-    if (!form.date || !form.subject.trim()) {
-      setError('তারিখ ও বিষয় অবশ্যই দিতে হবে।')
+    if (!isValidIso(form.date)) {
+      setError('তারিখ বৈধ নয় (বছর ২০০৫ থেকে আগামী বছরের মধ্যে হতে হবে)।')
+      return
+    }
+    if (!form.subject.trim()) {
+      setError('বিষয় অবশ্যই দিতে হবে।')
       return
     }
     if (form.plannedMinutes < 0 || form.actualMinutes < 0) {
       setError('সময় ঋণাত্মক হতে পারে না।')
       return
     }
-    if (editingId !== null) await db.dailyRecords.update(editingId, form)
-    else await db.dailyRecords.add(form)
+    try {
+      if (editingId !== null) await db.dailyRecords.update(editingId, form)
+      else await db.dailyRecords.add(form)
+    } catch (e) {
+      setError(
+        e instanceof Error && e.name === 'ConstraintError'
+          ? 'এই রুটিনের এই তারিখে আগেই একটি রেকর্ড আছে।'
+          : 'সংরক্ষণ ব্যর্থ হয়েছে।',
+      )
+      return
+    }
     setForm(emptyForm())
     setEditingId(null)
     setError('')
@@ -61,9 +74,12 @@ export default function DailyTracker() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  async function remove(id?: number) {
-    if (id === undefined) return
-    if (confirm('এই রেকর্ডটি মুছে ফেলবেন?')) await db.dailyRecords.delete(id)
+  async function remove(r: DailyRecord) {
+    if (r.id === undefined) return
+    const text = r.source === 'routine'
+      ? 'এটি রুটিন থেকে তৈরি রেকর্ড। মুছলে Routine Manager-এ ওই তারিখের টিকও উঠে যাবে। মুছবেন?'
+      : 'এই রেকর্ডটি মুছে ফেলবেন?'
+    if (confirm(text)) await db.dailyRecords.delete(r.id)
   }
 
   // আজকের হিসাব
@@ -76,25 +92,30 @@ export default function DailyTracker() {
   const timePct = planned ? Math.round((actual / planned) * 100) : 0
   const taskPct = done + notDone ? Math.round((done / (done + notDone)) * 100) : 0
   const streak = calcStreak(all.filter((r) => r.actualMinutes > 0).map((r) => r.date))
+
   const q = search.trim().toLowerCase()
   const filtered = all.filter(
-  (r) =>
-    (!selectedDate || r.date === selectedDate) &&
-    (!methodFilter || r.method === methodFilter) &&
-    (!q ||
-      [r.subject, r.topic, r.learned, r.practiced, r.notes]
-        .join(' ')
-        .toLowerCase()
-        .includes(q)),
-    )
+    (r) =>
+      (!selectedDate || r.date === selectedDate) &&
+      (!methodFilter || r.method === methodFilter) &&
+      (!q ||
+        [r.subject, r.topic, r.learned, r.practiced, r.notes]
+          .join(' ')
+          .toLowerCase()
+          .includes(q)),
+  )
   const sorted = [...filtered].sort((a, b) =>
     sortBy === 'oldest' ? a.date.localeCompare(b.date)
     : sortBy === 'longest' ? b.actualMinutes - a.actualMinutes
-    : b.date.localeCompare(a.date),)
+    : b.date.localeCompare(a.date),
+  )
   const minutesByDate: Record<string, number> = {}
-    all.forEach((r) => {
-    minutesByDate[r.date] = (minutesByDate[r.date] ?? 0) + r.actualMinutes})
+  all.forEach((r) => {
+    minutesByDate[r.date] = (minutesByDate[r.date] ?? 0) + r.actualMinutes
+  })
 
+  const methodOptions = form.method && !methods.includes(form.method) ? [...methods, form.method] : methods
+  const methodFilterOptions = Array.from(new Set([...methods, ...all.map((r) => r.method).filter(Boolean)]))
 
   const stats = [
     { label: 'আজকের পড়া', value: fmtMinutes(actual) },
@@ -116,7 +137,8 @@ export default function DailyTracker() {
           </div>
         ))}
       </div>
-            <MonthCalendar
+
+      <MonthCalendar
         minutesByDate={minutesByDate}
         selected={selectedDate}
         onSelect={setSelectedDate}
@@ -150,7 +172,7 @@ export default function DailyTracker() {
           <label className="text-xs text-gray-400">শেখার পদ্ধতি
             <select className={input} value={form.method}
               onChange={(e) => set('method', e.target.value)}>
-              {methods.map((m) => <option key={m}>{m}</option>)}
+              {methodOptions.map((m) => <option key={m}>{m}</option>)}
             </select>
           </label>
           <label className="text-xs text-gray-400">কঠিনতা (১-৫)
@@ -209,45 +231,46 @@ export default function DailyTracker() {
 
       <div className="space-y-2">
         <h3 className="font-semibold">
-         রেকর্ড ({filtered.length}/{all.length})
+          রেকর্ড ({filtered.length}/{all.length})
         </h3>
+
         <div className="grid gap-2 md:grid-cols-3">
-  <input
-    className={input}
-    placeholder="সার্চ: বিষয়, টপিক, নোট..."
-    value={search}
-    onChange={(e) => setSearch(e.target.value)}
-   />
-     <select className={input} value={methodFilter}
-       onChange={(e) => setMethodFilter(e.target.value)}>
-     <option value="">সব পদ্ধতি</option>
-       {methods.map((m) => <option key={m}>{m}</option>)}
-     </select>
-     <select className={input} value={sortBy}
-       onChange={(e) => setSortBy(e.target.value as typeof sortBy)}>
-     <option value="newest">নতুন আগে</option>
-     <option value="oldest">পুরনো আগে</option>
-     <option value="longest">বেশি সময় আগে</option>
-     </select>
-     </div>
-       {selectedDate && (
-     <p className="text-xs text-neon">
-       ফিল্টার: {selectedDate}{' '}
-     <button className="underline" onClick={() => setSelectedDate(null)}>মুছুন</button>
-     </p>
-   )}
+          <input
+            className={input}
+            placeholder="সার্চ: বিষয়, টপিক, নোট..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <select className={input} value={methodFilter}
+            onChange={(e) => setMethodFilter(e.target.value)}>
+            <option value="">সব পদ্ধতি</option>
+            {methodFilterOptions.map((m) => <option key={m}>{m}</option>)}
+          </select>
+          <select className={input} value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}>
+            <option value="newest">নতুন আগে</option>
+            <option value="oldest">পুরনো আগে</option>
+            <option value="longest">বেশি সময় আগে</option>
+          </select>
+        </div>
+        {selectedDate && (
+          <p className="text-xs text-neon">
+            ফিল্টার: {selectedDate}{' '}
+            <button className="underline" onClick={() => setSelectedDate(null)}>মুছুন</button>
+          </p>
+        )}
+
         {records === undefined && <p className="text-sm text-gray-400">লোড হচ্ছে...</p>}
         {records && all.length === 0 && (
-          
           <p className="rounded-lg border border-border bg-panel p-4 text-sm text-gray-400">
-            এখনো কোনো রেকর্ড নেই। উপরের ফর্ম দিয়ে প্রথমটি যোগ করুন।
+            এখনো কোনো রেকর্ড নেই। উপরের ফর্ম দিয়ে প্রথমটি যোগ করুন, অথবা Routine Manager-এ কাজ সম্পন্ন করুন।
           </p>
         )}
         {records && all.length > 0 && filtered.length === 0 && (
-        <p className="rounded-lg border border-border bg-panel p-4 text-sm text-gray-400">
-           এই ফিল্টারে কোনো রেকর্ড মেলেনি।
-        </p>
-           )}
+          <p className="rounded-lg border border-border bg-panel p-4 text-sm text-gray-400">
+            এই ফিল্টারে কোনো রেকর্ড মেলেনি।
+          </p>
+        )}
         {sorted.map((r) => (
           <div key={r.id}
             className="flex items-start justify-between gap-3 rounded-lg border border-border bg-panel p-3">
@@ -255,15 +278,23 @@ export default function DailyTracker() {
               <p className="font-semibold">
                 {r.date} · {r.subject}
                 {r.topic && <span className="text-gray-400"> · {r.topic}</span>}
+                {r.source === 'routine' && (
+                  <span className="ml-2 rounded border border-neon/50 px-1.5 py-0.5 text-[11px] font-normal text-neon">
+                    রুটিন
+                  </span>
+                )}
               </p>
               <p className="text-xs text-gray-400">
                 {r.method} · প্রকৃত {fmtMinutes(r.actualMinutes)} / পরিকল্পিত{' '}
                 {fmtMinutes(r.plannedMinutes)} · কঠিনতা {r.difficulty}/5
               </p>
+              {r.source === 'routine' && r.actualMinutes === 0 && (
+                <p className="text-xs text-warning">প্রকৃত সময় দেওয়া হয়নি, তাই পড়ার সময়ে গোনা হচ্ছে না।</p>
+              )}
             </div>
             <div className="flex shrink-0 gap-2">
               <button onClick={() => startEdit(r)} aria-label="Edit"><Pencil size={16} /></button>
-              <button onClick={() => remove(r.id)} aria-label="Delete" className="text-danger">
+              <button onClick={() => remove(r)} aria-label="Delete" className="text-danger">
                 <Trash2 size={16} />
               </button>
             </div>

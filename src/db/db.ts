@@ -16,6 +16,9 @@ export interface DailyRecord {
   mistakes: string
   tomorrowTarget: string
   notes: string
+  // রুটিন থেকে তৈরি রেকর্ড চেনার জন্য (হাতে লেখা রেকর্ডে থাকে না)
+  source?: 'routine'
+  routineId?: number
 }
 
 export interface Routine {
@@ -26,8 +29,7 @@ export interface Routine {
   endTime: string
   priority: 'Low' | 'Medium' | 'High'
   repeat: 'Daily' | 'Weekly' | 'Custom'
-  done: boolean
-  // ঐচ্ছিক (ফাইল আমদানি থেকে), ইনডেক্স নয় তাই স্কিমা বদলায়নি
+  done: boolean // পুরনো ফিল্ড: এখন আর ব্যবহার হয় না, সম্পন্ন অবস্থা Daily Tracker রেকর্ড থেকে আসে
   group?: string
   plannedMinutes?: number
   startDate?: string
@@ -54,7 +56,7 @@ export interface YtImport {
   dateTo: string
   rowCount: number
   headers: string[]
-  mapping: Record<string, string> // মূল কলাম -> ফিল্ড
+  mapping: Record<string, string>
   unmapped: string[]
   importedAt: string
   fileModified?: number
@@ -66,13 +68,13 @@ export interface YtRow {
   id?: number
   importId: number
   category: string
-  key: string // ডুপ্লিকেট শনাক্তের চাবি
-  date: string // তারিখভিত্তিক সারি হলে, নইলে ''
+  key: string
+  date: string
   dateFrom: string
   dateTo: string
   dims: Record<string, string>
-  metrics: Record<string, number> // শুধু ফাইলে যা ছিল
-  extra: Record<string, string> // চেনা যায়নি এমন কলাম, মূল নামে
+  metrics: Record<string, number>
+  extra: Record<string, string>
   srcModified?: number
 }
 
@@ -113,6 +115,10 @@ class AppDB extends Dexie {
     this.version(2).stores({
       ytImports: '++id, category, importedAt',
       ytRows: '++id, importId, category, key, date',
+    })
+    // শুধু ইনডেক্স যোগ: একই রুটিন + একই তারিখে দুটি রেকর্ড ডাটাবেসই ঠেকায়
+    this.version(3).stores({
+      dailyRecords: '++id, date, subject, &[routineId+date]',
     })
   }
 }
