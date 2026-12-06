@@ -1,50 +1,89 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/db'
 import { todayStr } from '../../lib/dates'
+import { normKey } from '../../lib/textImport'
+import { normalizeMilestone, mapById, catNameOf } from '../../lib/roadmap'
 import { Card, Section, Empty, Progress, Loading, daysLabel } from '../ui'
 
-type R = Record<string, any>
+interface Group { name: string; total: number; done: number }
 
 export default function RoadmapSection() {
-  const rows = useLiveQuery(() => db.milestones.toArray(), [])
-  if (!rows) return <Section title="Business Roadmap"><Loading /></Section>
+  const catRows = useLiveQuery(() => db.roadmapCategories.toArray(), [])
+  const msRows = useLiveQuery(() => db.milestones.toArray(), [])
 
-  const m = rows as unknown as R[]
+  const data = useMemo(() => {
+    if (!catRows || !msRows) return null
+    const byId = mapById(catRows)
+    const ms = msRows.map((r) => normalizeMilestone(r))
+    const groups = new Map<string, Group>()
+    catRows.forEach((c) => groups.set(`c${c.id}`, { name: c.name, total: 0, done: 0 }))
+    ms.forEach((m) => {
+      const linked = m.categoryId !== undefined && byId.has(m.categoryId)
+      const key = linked ? `c${m.categoryId}` : `a${normKey(m.area)}`
+      const g = groups.get(key) ?? { name: m.area.trim() || 'ক্যাটাগরি নেই', total: 0, done: 0 }
+      g.total++
+      if (m.status === 'Done') g.done++
+      groups.set(key, g)
+    })
+    return {
+      byId, ms,
+      groups: [...groups.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    }
+  }, [catRows, msRows])
+
+  if (!data) return <Section title="Business Roadmap"><Loading /></Section>
+
   const today = todayStr()
-  const part = (prefix: string) => {
-    const g = m.filter((x) => String(x.area).startsWith(prefix))
-    const done = g.filter((x) => x.status === 'Done').length
-    return { total: g.length, done, pct: g.length ? Math.round((done / g.length) * 100) : 0 }
-  }
-  const agency = part('Agency')
-  const school = part('School')
-  const online = m.filter((x) => x.area === 'School: Online platform').length
-  const campus = m.filter((x) => x.area === 'School: Physical campus').length
-  const completed = m.filter((x) => x.status === 'Done').slice(-4).reverse()
-  const upcoming = m.filter((x) => x.status !== 'Done' && x.targetDate && x.targetDate >= today)
-    .sort((a, b) => a.targetDate.localeCompare(b.targetDate)).slice(0, 5)
+  const { ms, byId, groups } = data
+  const completed = ms.filter((x) => x.status === 'Done').slice(-4).reverse()
+  const upcoming = ms
+    .filter((x) => x.status !== 'Done' && x.targetDate && x.targetDate >= today)
+    .sort((a, b) => a.targetDate.localeCompare(b.targetDate))
+    .slice(0, 5)
 
-  const bar = (label: string, g: typeof agency) => (
-    <Card title={label}>
-      <p className="text-sm"><span className="text-xl font-bold text-neon">{g.pct}%</span> ({g.done}/{g.total} Done)</p>
-      <Progress pct={g.pct} />
-    </Card>
-  )
+  if (groups.length === 0 && ms.length === 0) {
+    return (
+      <Section title="Business Roadmap">
+        <Card title="ক্যাটাগরি ও মাইলস্টোন">
+          <Empty text="এখনো কোনো ক্যাটাগরি বা মাইলস্টোন যোগ করা হয়নি। যোগ করুন বা ফাইল Import করুন।" to="/business" />
+        </Card>
+      </Section>
+    )
+  }
 
   return (
     <Section title="Business Roadmap">
       <div className="grid gap-3 md:grid-cols-2">
-        {bar('International Cybersecurity Agency', agency)}
-        {bar('Hybrid International Cybersecurity School', school)}
+        {groups.map((g) => {
+          const pct = g.total ? Math.round((g.done / g.total) * 100) : 0
+          return (
+            <Card key={g.name} title={g.name}>
+              {g.total === 0 ? (
+                <p className="text-sm text-gray-500">এই ক্যাটাগরিতে এখনো মাইলস্টোন নেই।</p>
+              ) : (
+                <>
+                  <p className="text-sm">
+                    <span className="text-xl font-bold text-neon">{pct}%</span> ({g.done}/{g.total} Done)
+                  </p>
+                  <Progress pct={pct} />
+                </>
+              )}
+            </Card>
+          )
+        })}
       </div>
       <p className="text-xs text-gray-500">
-        School মাইলস্টোন: অনলাইন প্ল্যাটফর্ম {online}টি · ফিজিক্যাল ক্যাম্পাস {campus}টি। এগুলো আপনার দীর্ঘমেয়াদি লক্ষ্য, এখনো থাকা ব্যবসা নয়।
+        এগুলো আপনার নিজের দেওয়া ক্যাটাগরি ও লক্ষ্য। শতাংশ শুধু &quot;Done&quot; করা মাইলস্টোন গুনে হয়।
       </p>
       <div className="grid gap-3 md:grid-cols-2">
         <Card title="সম্পন্ন মাইলস্টোন">
           {completed.length === 0 ? <Empty text="এখনো কোনোটি Done নয়।" to="/business" /> :
-            completed.map((x) => <p key={x.id} className="py-0.5 text-sm">{x.title}</p>)}
+            completed.map((x) => (
+              <p key={x.id} className="py-0.5 text-sm">
+                {x.title} <span className="text-xs text-gray-500">· {catNameOf(x, byId)}</span>
+              </p>
+            ))}
         </Card>
         <Card title="আসন্ন মাইলস্টোন">
           {upcoming.length === 0 ? <Empty text="তারিখসহ কোনো আসন্ন মাইলস্টোন নেই।" to="/business" /> :

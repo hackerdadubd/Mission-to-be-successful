@@ -78,6 +78,16 @@ export interface YtRow {
   srcModified?: number
 }
 
+// Business Roadmap ক্যাটাগরি: শুধু ব্যবহারকারীর হাতে বা ফাইল থেকে তৈরি, কোনো ডিফল্ট নেই
+export interface RoadmapCategory {
+  id?: number
+  key: string // নামের স্বাভাবিকীকৃত রূপ (অনন্য), ডুপ্লিকেট ঠেকায়
+  name: string
+  type: string // ঐচ্ছিক, ফাঁকা হতে পারে
+  createdAt: string
+  source?: string
+}
+
 class AppDB extends Dexie {
   dailyRecords!: Table<DailyRecord, number>
   routines!: Table<Routine, number>
@@ -94,6 +104,7 @@ class AppDB extends Dexie {
   settings!: Table<Setting, string>
   ytImports!: Table<YtImport, number>
   ytRows!: Table<YtRow, number>
+  roadmapCategories!: Table<RoadmapCategory, number>
 
   constructor() {
     super('HackerDaduBD')
@@ -116,9 +127,12 @@ class AppDB extends Dexie {
       ytImports: '++id, category, importedAt',
       ytRows: '++id, importId, category, key, date',
     })
-    // শুধু ইনডেক্স যোগ: একই রুটিন + একই তারিখে দুটি রেকর্ড ডাটাবেসই ঠেকায়
     this.version(3).stores({
       dailyRecords: '++id, date, subject, &[routineId+date]',
+    })
+    // শুধু নতুন টেবিল যোগ: milestones ও অন্য ডেটা অপরিবর্তিত
+    this.version(4).stores({
+      roadmapCategories: '++id, &key',
     })
   }
 }
