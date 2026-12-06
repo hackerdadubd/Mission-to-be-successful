@@ -10,6 +10,7 @@ import {
 import { db } from '../db/db'
 import { todayStr, fmtMinutes, countLines } from '../lib/dates'
 import { download, toCsv } from '../lib/download'
+import { normalizeSkill, summarizeSkills } from '../lib/skills'
 
 type Period = 'day' | 'week' | 'month' | 'year' | 'all'
 type R = Record<string, any>
@@ -102,6 +103,7 @@ export default function Reports() {
   const labsDone = data.labs.filter((l) => l.status === 'Completed' && inR(l.completedDate)).length
   const projs = data.projects.filter((p) => inR(p.completionDate)).length
   const skillsPracticed = data.skills.filter((s) => inR(s.lastPracticed)).length
+  const sk = summarizeSkills(data.skills.map((s) => normalizeSkill(s)))
 
   // ফ্রিল্যান্সিং (আয় নিচে Finance থেকে আসে, দুবার গোনা হয় না)
   const inquiries = data.clients.filter((c) => inR(c.inquiryDate)).length
@@ -140,6 +142,22 @@ export default function Reports() {
       ['সম্পন্ন প্রজেক্ট', String(projs)],
       ['এই সময়ে অনুশীলন হয়েছে এমন স্কিল', String(skillsPracticed)],
     ] },
+    { title: 'স্কিল ডেভেলপমেন্ট (বর্তমান অবস্থা, সময়কাল নির্বিশেষে)', items: sk.total === 0
+      ? [['মোট স্কিল', '0'], ['অবস্থা', 'কোনো Skill যোগ করা হয়নি']]
+      : [
+        ['মোট স্কিল', String(sk.total)],
+        ['Skills Learned (কিছু শেখার তথ্য আছে)', String(sk.learned)],
+        ['In Progress', String(sk.inProgress)],
+        ['Completed (আপনার দেওয়া অবস্থা)', String(sk.completed)],
+        ['সংরক্ষিত মোট শেখার ঘণ্টা', String(Number(sk.hours.toFixed(2)))],
+        ['সংরক্ষিত মোট সম্পন্ন লেসন', String(sk.lessons)],
+        ...sk.categories.map((c): [string, string] => [
+          `${c.name}: গড় অগ্রগতি`,
+          c.avgPct === undefined
+            ? `তথ্য নেই (${c.total}টি স্কিল)`
+            : `${c.avgPct}% (${c.pctCount}/${c.total}টির তথ্য)`,
+        ]),
+      ] },
     { title: 'ফ্রিল্যান্সিং', items: [
       ['নতুন ইনকোয়ারি', String(inquiries)],
       ['ডেলিভারি/Paid প্রজেক্ট', String(delivered)],

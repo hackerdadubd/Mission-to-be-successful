@@ -22,3 +22,31 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+# Private files and backups
+.env
+.env.*
+!.env.example
+hacker-dadu-backup-*.json
+
+# Local test files
+skills-test.*
+# Environment secrets
+.env
+.env.*
+
+# Personal backup and imported test files
+hacker-dadu-backup-*.json
+*.csv
+*.xlsx
+*.xls
+
+# Private keys
+*.pem
+*.key
+*.pfx
+.env
+.env.*
+hacker-dadu-backup-*.json
+*.csv
+*.xlsx
+*.xls
