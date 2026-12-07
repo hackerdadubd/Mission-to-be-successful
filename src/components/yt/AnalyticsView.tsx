@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { format, parseISO, startOfWeek } from 'date-fns'
@@ -8,7 +8,7 @@ import RangeInput from './RangeInput'
 import PiePanel, { makeSlices } from './PiePanel'
 
 const tip = { background: '#222B3A', border: '1px solid #354155' }
-const NA = <span className="text-xs text-gray-500">Not available (এই দৈনিক ফাইলে নেই, উপরের মোট সামারি দেখুন)</span>
+const NA = <span className="text-xs text-gray-500">Not available</span>
 const ratio = ['ctr', 'rpm', 'cpm', 'avgPctViewed', 'avgViewDuration']
 const n2 = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
 const short = (s: string) => (s.length > 30 ? `${s.slice(0, 30)}…` : s)
@@ -24,8 +24,6 @@ const wavg = (rows: YtRow[], m: string, w: string) => {
   return p.length && tw > 0 ? p.reduce((s, r) => s + r.metrics[m] * r.metrics[w], 0) / tw : undefined
 }
 const val = (v?: number, pre = '') => v === undefined ? NA : <span className="font-bold text-neon">{pre}{n2(v)}</span>
-const dur = (s?: number) => s === undefined ? NA :
-  <span className="font-bold text-neon">{Math.floor(s / 60)}:{String(Math.round(s % 60)).padStart(2, '0')}</span>
 
 function groupsOf(rows: YtRow[]) {
   const g = new Map<string, YtRow[]>()
@@ -102,10 +100,8 @@ export default function AnalyticsView() {
     })
   })
 
+  // দৈনিক চ্যানেল সারি: নিচের মেট্রিক চার্ট এটি ব্যবহার করে
   const ch = rows.filter((r) => r.category === 'channel_daily' && r.date && inRange(r))
-  const gained = sumOf(ch, 'subsGained')
-  const lost = sumOf(ch, 'subsLost')
-  const subsNet = gained !== undefined && lost !== undefined ? gained - lost : undefined
 
   const bucket = (d: string) => grp === 'day' ? d
     : grp === 'week' ? format(startOfWeek(parseISO(d), { weekStartsOn: 6 }), 'yyyy-MM-dd') : d.slice(0, 7)
@@ -136,19 +132,6 @@ export default function AnalyticsView() {
     videos.filter((v) => v.views !== undefined).map((v) => [v.title, v.views as number] as [string, number]),
     6, short)
 
-  const kpi: [string, ReactNode][] = [
-    ['Views', val(sumOf(ch, 'views'))],
-    ['Engaged views', val(sumOf(ch, 'engagedViews'))],
-    ['Watch time (ঘণ্টা)', val(sumOf(ch, 'watchHours'))],
-    ['Subscribers gained', val(gained)],
-    ['Subscribers lost', val(lost)],
-    ['Net subscribers (gained − lost)', val(subsNet)],
-    ['Impressions', val(sumOf(ch, 'impressions'))],
-    ['CTR % (ইমপ্রেশন-ওজনযুক্ত)', val(wavg(ch, 'ctr', 'impressions'))],
-    ['Avg view duration (ভিউ-ওজনযুক্ত)', dur(wavg(ch, 'avgViewDuration', 'views'))],
-    ['Estimated revenue (YouTube-এর অনুমান)', val(sumOf(ch, 'revenue'), '$')],
-  ]
-
   return (
     <div className="space-y-6">
       <Breakdown rows={rows} cat="traffic_source" dim="trafficSource" inRange={inRange} />
@@ -164,26 +147,6 @@ export default function AnalyticsView() {
           <RangeInput label="তারিখ ফিল্টার:" onApply={(a, b) => setRange([a, b])} onClear={() => setRange(null)} />
           {range && <p className="mt-1 text-xs text-neon">ফিল্টার: {range[0]} → {range[1]}</p>}
         </div>
-      </div>
-
-      <div>
-        <h3 className="mb-2 font-semibold">Channel overview (দৈনিক রিপোর্ট থেকে)</h3>
-        {ch.length === 0 ? (
-          <p className="text-sm text-gray-500">এই পরিসরে দৈনিক চ্যানেল ডেটা নেই।</p>
-        ) : (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            {kpi.map(([l, v]) => (
-              <div key={l} className="rounded-lg border border-border bg-panel p-3">
-                <p className="text-xs text-gray-400">{l}</p>
-                <p className="mt-1 text-lg">{v}</p>
-              </div>
-            ))}
-          </div>
-        )}
-        <p className="mt-2 text-xs text-gray-500">
-          Estimated revenue YouTube-এর অনুমান, আপনার Finance-এর আসল আয় থেকে আলাদা এবং কখনো মেশানো হয় না।
-          "Not available" মানে ফাইলে মেট্রিকটি ছিল না, 0 নয়।
-        </p>
       </div>
 
       {ch.length > 0 && (
